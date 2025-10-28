@@ -3,27 +3,18 @@
 
 int main(void)
 {
-    int on_off = 0;
-    DDRD &= ~(1 << PD2);
-    PORTD |= (1 << PD2);
-    DDRB |= (1 << PB0);
-    
-    while (1)
-    {
-        if (PIND & (1 << 2) && on_off)
-        { 
-            on_off = 0;
-        }
-        if (PIND & (1 << 2) && !on_off)
-        {
-            on_off = 1;
-        }
+    DDRD &= ~(1 << PD2);      // PD2 en entrée (bouton)
+    PORTD |= (1 << PD2);      // Pull-up activée
 
-        if (!on_off)
-            PORTB &= ~(1 << PB0);
-        else
-            PORTB |= (1 << PB0);
-        _delay_ms(50);
+    DDRB |= (1 << PB0);       // PB0 en sortie (LED)
+
+    while (1)                 // Boucle infinie
+    {
+        if (PIND & (1 << PD2))       // Bouton NON appuyé → PD2 = HIGH
+            PORTB &= ~(1 << PB0);    // Éteint LED
+        else                         // Bouton appuyé → PD2 = LOW
+            PORTB |= (1 << PB0);     // Allume LED
     }
+
     return 0;
 }
