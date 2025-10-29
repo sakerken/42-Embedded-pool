@@ -25,7 +25,7 @@ int main(void)
 
     DDRB |= (1 << PB0); 
 
-    DDRB |= (1 << PB1); 
+    DDRB |= (1 << PB1);
 
     DDRB |= (1 << PB2); 
 
