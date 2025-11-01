@@ -1,16 +1,45 @@
 #include <avr/io.h>
 #include <util/delay.h>
-#include <avr/interrupt.h>
 #include "main.h"
-
-Data data = {0}; // structure globale
 
 void uart_init(void)
 {
     UBRR0H = BAUDRATE_PRES >> 8;
     UBRR0L = BAUDRATE_PRES;
-    UCSR0B = (1 << RXEN0) | (1 << TXEN0) | (1 << RXCIE0);
+    UCSR0B = (1 << RXEN0) | (1 << TXEN0);
     UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
+}
+
+char uart_rx(void)
+{
+    while (!(UCSR0A & (1 << RXC0)));
+    return UDR0;
+}
+
+void light_succes(void)
+{
+    DDRD |= (1 << PD6); 
+    for (int i = 0; i < 3; i++)
+    {
+        PORTD |= (1 << PD6); 
+        _delay_ms(200);
+        PORTD &= ~(1 << PD6); 
+        _delay_ms(200);
+    }
+    PORTD |= (1 << PD6); 
+}
+
+void light_failure(void)
+{
+    DDRD |= (1 << PD5); 
+    for (int i = 0; i < 3; i++)
+    {
+        PORTD |= (1 << PD5); 
+        _delay_ms(200);
+        PORTD &= ~(1 << PD5); 
+        _delay_ms(200);
+    }
+    PORTD |= (1 << PD5); 
 }
 
 void uart_tx(char c)
@@ -25,56 +54,15 @@ void uart_printstr(const char* str)
         uart_tx(*str++);
 }
 
-int ft_strcmp(char *s1, char *s2)
+int ft_strcmp(const char *s1, const char *s2)
 {
-    while (*s1)
+    while (*s1 || *s2)
     {
         if (*s1 != *s2)
             return (*s1 - *s2);
         s1++;
         s2++;
     }
-    return 0;
-}
-
-int add_char(Data *d, char c)
-{
-    char *buf = (d->step == 1) ? d->credential.user : d->credential.pass;
-
-    if (d->credential.index >= MAX_INPUT_LENGTH - 1)
-    {
-        d->display.display_err2 = 1;
-        return 0;
-    }
-
-    buf[d->credential.index++] = c;
-    buf[d->credential.index] = '\0';
-    return 1;
-}
-
-void display_char(Data *d, char c)
-{
-    if (c == '\n')
-        uart_printstr("\r\n");
-
-    if (d->step == 1)
-        uart_tx(c);
-    else if (d->step == 2)
-    {
-        if (!d->display.display_2)
-        {
-            d->display.display_2 = 1;
-            uart_printstr("password: ");
-        }
-        else
-            uart_tx('*');
-    }
-}
-
-uint8_t login(Data *d)
-{
-    if (ft_strcmp(d->credential.user, USERNAME) == 0 && ft_strcmp(d->credential.pass, PASSWORD) == 0)
-        return 1;
     return 0;
 }
 
@@ -86,49 +74,102 @@ void ft_clear(Data *d)
         d->credential.pass[i] = '\0';
     }
     d->credential.index = 0;
-    d->display.display_2 = 0;
-    d->display.display_err = 0;
-    d->display.display_err2 = 0;
 }
 
-ISR(USART_RX_vect)
+int add_char(Data *d, char c)
 {
-    char c = UDR0;
-    display_char(&data, c);
+    char *buf = (d->step == 1) ? d->credential.user : d->credential.pass;
 
-    if (data.step < 3)
+    if (d->credential.index >= MAX_INPUT_LENGTH - 1)
+        return 0;
+
+    buf[d->credential.index++] = c;
+    buf[d->credential.index] = '\0';
+    return 1;
+}
+
+void remove_char(Data *d)
+{
+    if (d->credential.index > 0)
     {
-        add_char(&data, c);
+        d->credential.index--;
+        char *buf = (d->step == 1) ? d->credential.user : d->credential.pass;
+        buf[d->credential.index] = '\0';
 
-        if (c == '\n' && data.step == 1)
-        {
-            data.step = 2;
-            data.credential.index = 0;
-        }
-        else if (c == '\n' && data.step == 2)
-        {
-            if (login(&data))
-            {
-                uart_printstr("\r\nHello sakerken!\r\nShall we play a game?\r\n");
-                data.step = 3;
-                // LEDs vertes
-            }
-            else
-            {
-                uart_printstr("\r\nBad combination username/password\r\n\r\nEnter your login:\r\nusername: ");
-                ft_clear(&data);
-                data.step = 1;
-                // LEDs rouges
-            }
-        }
+        // Efface à l’écran : retour arrière + espace + retour arrière
+        uart_printstr("\b \b");
     }
+}
+
+void display_char(Data *d, char c)
+{
+    if (c == '\r' || c == '\n')
+        return;
+    if (d->step == 1)
+        uart_tx(c);
+    else if (d->step == 2)
+        uart_tx('*');
+}
+
+uint8_t login(Data *d)
+{
+    return (ft_strcmp(d->credential.user, USERNAME) == 0 &&
+            ft_strcmp(d->credential.pass, PASSWORD) == 0);
 }
 
 int main(void)
 {
+    Data data = {0};
+
     uart_init();
-    uart_printstr("Enter your login:\r\nusername: ");
-    sei();
+    _delay_ms(100);
+    uart_printstr(MSG_LOGIN);
+
+    data.step = 1;
+
     while (1)
-    {}
+    {
+        char c = uart_rx();
+
+        if (c == 127)
+        {
+            remove_char(&data);
+            continue;
+        }
+
+        display_char(&data, c);
+
+        if (c != '\n' && c != '\r')
+            add_char(&data, c);
+
+        if (c == '\r' || c == '\n')
+        {
+            if (data.step == 1)
+            {
+                data.step = 2;
+                data.credential.index = 0;
+                for (uint8_t i = 0; i < MAX_INPUT_LENGTH; i++)
+                    data.credential.pass[i] = '\0';
+                uart_printstr(MSG_PASS);
+            }
+            else if (data.step == 2)
+            {
+                if (login(&data))
+                {
+                    light_succes();
+                    uart_printstr(MSG_OK);
+                    data.step = 3;
+                }
+                else
+                {
+                    light_failure();
+                    uart_printstr(MSG_ERR);
+                    uart_printstr(MSG_LOGIN);
+                    ft_clear(&data);
+                    data.step = 1;
+                }
+            }
+        }
+    }
+    return 0;
 }
