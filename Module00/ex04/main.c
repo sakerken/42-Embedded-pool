@@ -23,13 +23,7 @@ int main(void)
     int cur_malus = 0;
     int value = 0;
 
-    DDRB |= (1 << PB0); 
-
-    DDRB |= (1 << PB1);
-
-    DDRB |= (1 << PB2); 
-
-    DDRB |= (1 << PB4); 
+    DDRB |= (1 << PB0) | (1 << PB1) | (1 << PB2) | (1 << PB4);
 
     DDRD &= ~(1 << PD2);
     PORTD |= (1 << PD2);
