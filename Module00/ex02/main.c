@@ -8,7 +8,7 @@ int main(void)
 
     DDRB |= (1 << PB0);       // PB0 en sortie (LED)
 
-    while (1)                 // Boucle infinie
+    while (1)
     {
         if (PIND & (1 << PD2))       // Bouton NON appuyé → PD2 = HIGH
             PORTB &= ~(1 << PB0);    // Éteint LED

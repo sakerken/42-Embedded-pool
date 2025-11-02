@@ -4,52 +4,50 @@
 void print_value(int value)
 {
     PORTB = 0;
-    if (value & (1 << 0))
+    if (value & (1 << 0)) // if bit 0 de value
         PORTB |= (1 << PB0); // allume
     if (value & (1 << 1))
-        PORTB |= (1 << PB1); // allume
+        PORTB |= (1 << PB1);
     if (value & (1 << 2))
-        PORTB |= (1 << PB2); // allume
+        PORTB |= (1 << PB2);
     if (value & (1 << 3))
-        PORTB |= (1 << PB4); // allume
+        PORTB |= (1 << PB4);
 }
 
 int main(void)
 {
-    int prev_plus = 1;
-    int cur_plus = 0;
 
-    int prev_malus = 1;
-    int cur_malus = 0;
     int value = 0;
 
-    DDRB |= (1 << PB0) | (1 << PB1) | (1 << PB2) | (1 << PB4);
+    DDRB |= (1 << PB0) | (1 << PB1) | (1 << PB2) | (1 << PB4); // 4 PB led en sortie
 
-    DDRD &= ~(1 << PD2);
-    PORTD |= (1 << PD2);
+    DDRD &= ~(1 << PD2);// PD2 en entrée (bouton)
+    PORTD |= (1 << PD2);// Pull-up activée
 
-    DDRD &= ~(1 << PD4);
-    PORTD |= (1 << PD4);
-    PORTB = 0;
+    DDRD &= ~(1 << PD4);// PD4 en entrée (bouton)
+    PORTD |= (1 << PD4);// Pull-up activée
+    PORTB = 0; // turn off leds
 
     while (1)
-    {
-        cur_plus = (PIND & (1 << PD2)) ? 1 : 0;
-        cur_malus = (PIND & (1 << PD4)) ? 1 : 0;
-    
-        if (cur_plus == 0 && prev_plus == 1 && value < 15)
+    {    
+        if (!(PIND & (1 << PD2))) // if push 
         {
-            value++;
-            print_value(value);
+            _delay_ms(50);
+            if (PIND & (1 << PD2) && value < 15) // if release
+            {
+                value++;
+                print_value(value);
+            }
         }
-        if (cur_malus == 0 && prev_malus == 1 && value > 0)
+        if (!(PIND & (1 << PD4))) // if push 
         {
-            value--;
-            print_value(value);
+            _delay_ms(50);
+            if (PIND & (1 << PD4) && value > 0) // if release
+            {
+                value--;
+                print_value(value);
+            }
         }
-        _delay_ms(50);
-        prev_plus = cur_plus;
-        prev_malus = cur_malus;
     }
     return 0;
 }

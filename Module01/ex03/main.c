@@ -9,44 +9,40 @@ int main(void)
 
     TCCR1A |= (1 << WGM11); // configure en PWM, permet de definir un duty cycle
     TCCR1A |= (1 << COM1A1); //  Connecte la sortie OC1A au comparateur PWM duty cycle sur PB1
-    ICR1 = 7812; // = (fcpu / 2*1024(prescaler)*1(hz)) - 1 = 7811,5 a peu pres 1 hz
-    OCR1A = 781;
+    ICR1 = 15624; // = (fcpu / 1024(prescaler)*1(hz)) - 1 = 15624 a peu pres 1 hz
+    OCR1A = 1562;
+
+    DDRD &= ~(1 << PD2); // PD2 en entrée (bouton)
+    PORTD |= (1 << PD2); // Pull-up activée
+
+    DDRD &= ~(1 << PD4); // PD4 en entrée (bouton)
+    PORTD |= (1 << PD4); // Pull-up activée
 
 
-    DDRD &= ~(1 << PD2);
-    PORTD |= (1 << PD2);
-
-    DDRD &= ~(1 << PD4);
-    PORTD |= (1 << PD4);
-
-
-    int prev_plus = 1;
-    int cur_plus = 0;
-
-    int prev_malus = 1;
-    int cur_malus = 0;
     while (1)
     {
-        cur_plus = (PIND & (1 << PD2)) ? 1 : 0;
-        cur_malus = (PIND & (1 << PD4)) ? 1 : 0;
-    
-        if (cur_plus == 0 && prev_plus == 1)
+        if (!(PIND & (1 << PD2))) // if push 
         {
-            if (OCR1A + 781 <= ICR1)
-                OCR1A += 781;
-            else
-                OCR1A = ICR1;
+            _delay_ms(50);
+            if (PIND & (1 << PD2)) // if release 
+            {
+                if (OCR1A + 1562 <= ICR1) 
+                    OCR1A += 1562; // add +10%
+                else
+                    OCR1A = ICR1; // max 
+            }
         }
-        if (cur_malus == 0 && prev_malus == 1)
+        if (!(PIND & (1 << PD4))) // if push 
         {
-            if (OCR1A > 781)
-                OCR1A -= 781;
-            else
-                OCR1A = 781;
+            _delay_ms(50);
+            if (PIND & (1 << PD4)) // if release
+            {
+                if (OCR1A > 1562)
+                    OCR1A -= 1562; // sub 10%
+                else
+                    OCR1A = 1562; // min
+            }
         }
-        _delay_ms(50);
-        prev_plus = cur_plus;
-        prev_malus = cur_malus;
     }
     return 0;
 }

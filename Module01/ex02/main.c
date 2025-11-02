@@ -9,8 +9,8 @@ int main(void)
 
     TCCR1A |= (1 << WGM11); // configure en PWM, permet de definir un duty cycle
     TCCR1A |= (1 << COM1A1); //  Connecte la sortie OC1A au comparateur PWM duty cycle sur PB1
-    ICR1 = 7812; // = (fcpu / 2*1024(prescaler)*1(hz)) - 1 = 7811,5 a peu pres 1 hz
-    OCR1A = 781;
-    while (1) {} // vide
+    ICR1 = 15624; // = (fcpu / 1024(prescaler)*1(hz)) - 1 = 15624 a peu pres 1 hz
+    OCR1A = 1562;
+    while (1) {}
     return 0;
 }
