@@ -31,7 +31,9 @@ void light_succes(void)
 
 void light_failure(void)
 {
-    DDRD |= (1 << PD5); 
+    DDRD |= (1 << PD5);
+    DDRD |= (1 << PD6);
+    PORTD &= ~(1 << PD6);
     for (int i = 0; i < 3; i++)
     {
         PORTD |= (1 << PD5); 
