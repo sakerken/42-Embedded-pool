@@ -19,7 +19,7 @@ void uart_init(void)
 
 void uart_tx(char c)
 {
-    while (!(UCSR0A & (1 << UDRE0))) ;
+    while (!(UCSR0A & (1 << UDRE0))) ; /* Wait for empty transmit buffer */
     UDR0 = c;
 }
 

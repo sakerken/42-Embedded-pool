@@ -4,50 +4,50 @@
 
 void uart_init(void)
 {
+    // Configure le baud rate
     UBRR0H = BAUDRATE_PRES >> 8;
     UBRR0L = BAUDRATE_PRES;
+    // Active la transmission (TX) et la reception (RX)
     UCSR0B = (1 << RXEN0) | (1 << TXEN0);
+    // Configure le format : 8 bits de données, 1 stop, pas de parité
     UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
 }
 
 char uart_rx(void)
 {
-    while (!(UCSR0A & (1 << RXC0)));
-    return UDR0;
+    while (!(UCSR0A & (1 << RXC0))) ; /* Wait for data to be received */
+    return UDR0; /* Get and return received data from buffer */
+}
+
+void toggle_white()
+{
+    DDRD |= (1 << PD3) | (1 << PD5) | (1 << PD6); 
+    for (int i = 0; i < 3; i++)
+    {
+        PORTD |= (1 << PD3) | (1 << PD5) | (1 << PD6); // led White on
+        _delay_ms(200);
+        PORTD &= ~((1 << PD3) | (1 << PD5) | (1 << PD6)); // led White off
+        _delay_ms(200);
+    }
+
 }
 
 void light_succes(void)
 {
-    DDRD |= (1 << PD6); 
-    for (int i = 0; i < 3; i++)
-    {
-        PORTD |= (1 << PD6); 
-        _delay_ms(200);
-        PORTD &= ~(1 << PD6); 
-        _delay_ms(200);
-    }
-    PORTD |= (1 << PD6); 
+    toggle_white();
+    PORTD |= (1 << PD6); // on led green
 }
 
 void light_failure(void)
 {
-    DDRD |= (1 << PD5);
-    DDRD |= (1 << PD6);
-    PORTD &= ~(1 << PD6);
-    for (int i = 0; i < 3; i++)
-    {
-        PORTD |= (1 << PD5); 
-        _delay_ms(200);
-        PORTD &= ~(1 << PD5); 
-        _delay_ms(200);
-    }
-    PORTD |= (1 << PD5); 
+    toggle_white();
+    PORTD |= (1 << PD5); // on led red
 }
 
 void uart_tx(char c)
 {
-    while (!(UCSR0A & (1 << UDRE0)));
-    UDR0 = c;
+    while (!(UCSR0A & (1 << UDRE0))) ; /* Wait for empty transmit buffer */
+    UDR0 = c; /* Put data into buffer, sends the data */
 }
 
 void uart_printstr(const char* str)
@@ -83,10 +83,18 @@ int add_char(Data *d, char c)
     char *buf = (d->step == 1) ? d->credential.user : d->credential.pass;
 
     if (d->credential.index >= MAX_INPUT_LENGTH - 1)
+    {
+        uart_printstr("\r\nInput too long! Please try again.\r\n\r\n");
+        uart_printstr(MSG_LOGIN);
+        ft_clear(d);
+        d->step = 1;
         return 0;
+    }
 
-    buf[d->credential.index++] = c;
-    buf[d->credential.index] = '\0';
+    buf[d->credential.index] = c;
+    buf[d->credential.index + 1] = '\0';
+    d->credential.index++;
+
     return 1;
 }
 
@@ -131,7 +139,7 @@ int main(void)
 
     while (1)
     {
-        char c = uart_rx();
+        char c = uart_rx(); 
 
         if (c == 127)
         {

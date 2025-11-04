@@ -19,14 +19,14 @@ void uart_init(void)
 
 char uart_rx(void)
 {
-    while (!(UCSR0A & (1 << RXC0))) ;
-    return UDR0;
+    while (!(UCSR0A & (1 << RXC0))) ; /* Wait for data to be received */
+    return UDR0; /* Get and return received data from buffer */
 }
 
 void uart_tx(char c)
 {
-    while (!(UCSR0A & (1 << UDRE0))) ;
-    UDR0 = c;
+    while (!(UCSR0A & (1 << UDRE0))) ; /* Wait for empty transmit buffer */
+    UDR0 = c; /* Put data into buffer, sends the data */
 }
 
 int main(void)
@@ -35,7 +35,7 @@ int main(void)
 
     while (1)
     {
-        char c = uart_rx();
+        char c = uart_rx(); 
         uart_tx(c);
     }
 
