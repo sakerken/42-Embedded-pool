@@ -3,18 +3,22 @@
 
 void init_rgb()
 {
+    // ROUGE = PD5(OC0B), VERT = PD6(OC0A), BLEU = PD3(OC2B)
     DDRD |= (1 << PD3) | (1 << PD5) | (1 << PD6);
 
-    TCCR0A = (1 << COM0A1) | (1 << COM0B1) | (1 << WGM00) | (1 << WGM01); // COM0A1 = PWM sur sortie CS01, WGM0n = active PWM 
-    TCCR0B = (1 << CS01); // prescaler sur 8
+    // Timer0 : PWM pour ROUGE (OC0B) et VERT (OC0A)
+    TCCR0A = (1 << COM0A1) | (1 << COM0B1) | (1 << WGM00) | (1 << WGM01);
+    TCCR0B = (1 << CS01); // prescaler 8
 
-    TCCR2A = (1 << COM2B1) | (1 << WGM20) | (1 << WGM21); // COMB2B1 = PWM sur sortie OC2B, WGM2n = active PWM
-    TCCR2B = (1 << CS21); // prescaler sur 8
+    // Timer2 : PWM pour BLEU (OC2B)
+    TCCR2A = (1 << COM2B1) | (1 << WGM20) | (1 << WGM21);
+    TCCR2B = (1 << CS21); // prescaler 8
 }
 
-void set_rgb(uint8_t r, uint8_t g, uint8_t b)
+
+void set_rgb(uint8_t r, uint8_t g, uint8_t b) // modify le duty cycle de chaque couleur 
 {
-    OCR0B = r; // modify le duty cycle
+    OCR0B = r;
     OCR0A = g;
     OCR2B = b;
 }

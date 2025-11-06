@@ -1,33 +1,35 @@
 #include <avr/io.h>
 #include <util/delay.h>
 
-#define F_CPU 16000000UL
 #define UART_BAUDRATE 115200UL
 #define BAUDRATE_PRES (F_CPU / (16UL * UART_BAUDRATE))
 
 char input[8];
 uint8_t idx = 0;
 
-/* ---------------- UART ---------------- */
-
 void uart_init(void)
 {
-    UBRR0H = (uint8_t)(BAUDRATE_PRES >> 8);
-    UBRR0L = (uint8_t)BAUDRATE_PRES;
+    // Configure le baud rate
+    UBRR0H = BAUDRATE_PRES >> 8;
+    UBRR0L = BAUDRATE_PRES;
+
+    // Active la transmission (TX) et la reception (RX)
     UCSR0B = (1 << RXEN0) | (1 << TXEN0);
-    UCSR0C = (1 << UCSZ01) | (1 << UCSZ00); // 8 bits, 1 stop bit, no parity
+
+    // Configure le format : 8 bits de données, 1 stop, pas de parité
+    UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
 }
 
 char uart_rx(void)
 {
-    while (!(UCSR0A & (1 << RXC0)));
-    return UDR0;
+    while (!(UCSR0A & (1 << RXC0))) ; /* Wait for data to be received */
+    return UDR0; /* Get and return received data from buffer */
 }
 
 void uart_tx(char c)
 {
-    while (!(UCSR0A & (1 << UDRE0)));
-    UDR0 = c;
+    while (!(UCSR0A & (1 << UDRE0))) ; /* Wait for empty transmit buffer */
+    UDR0 = c; /* Put data into buffer, sends the data */
 }
 
 void uart_printstr(const char *str)
@@ -36,26 +38,25 @@ void uart_printstr(const char *str)
         uart_tx(*str++);
 }
 
-/* ---------------- RGB LED ---------------- */
-
-void init_rgb(void)
+void init_rgb()
 {
+    // ROUGE = PD5(OC0B), VERT = PD6(OC0A), BLEU = PD3(OC2B)
     DDRD |= (1 << PD3) | (1 << PD5) | (1 << PD6);
 
-    // Timer0 → rouge + vert
+    // Timer0 : PWM pour ROUGE (OC0B) et VERT (OC0A)
     TCCR0A = (1 << COM0A1) | (1 << COM0B1) | (1 << WGM00) | (1 << WGM01);
     TCCR0B = (1 << CS01); // prescaler 8
 
-    // Timer2 → bleu
+    // Timer2 : PWM pour BLEU (OC2B)
     TCCR2A = (1 << COM2B1) | (1 << WGM20) | (1 << WGM21);
     TCCR2B = (1 << CS21); // prescaler 8
 }
 
-void set_rgb(uint8_t r, uint8_t g, uint8_t b)
+void set_rgb(uint8_t r, uint8_t g, uint8_t b) // modify le duty cycle de chaque couleur 
 {
-    OCR0B = r; // Rouge → D5
-    OCR0A = g; // Vert  → D6
-    OCR2B = b; // Bleu  → D3
+    OCR0B = r;
+    OCR0A = g;
+    OCR2B = b;
 }
 
 uint8_t hex_to_int(char c)
@@ -68,12 +69,12 @@ uint8_t hex_to_int(char c)
 
 uint8_t parse_byte(char high, char low)
 {
-    return (hex_to_int(high) << 4) | hex_to_int(low);
+    return (hex_to_int(high) << 4) | hex_to_int(low); 
+    // Combine deux hex : high devient les 4 bits hauts, low les 4 bits bas
 }
 
 void parse_color(char *input)
 {
-    // Vérifie que la chaîne commence par '#' et qu'elle a au moins 7 caractères (#RRGGBB)
     if (input[0] != '#')
         return;
     
@@ -93,8 +94,6 @@ void parse_color(char *input)
     uart_printstr("Color set!\r\n");
 }
 
-/* ---------------- MAIN ---------------- */
-
 int main(void)
 {
     uart_init();
@@ -107,8 +106,7 @@ int main(void)
     {
         char c = uart_rx();
 
-        // Gérer le backspace
-        if (c == 127 || c == '\b')
+        if (c == 127)
         {
             if (idx > 0)
             {
@@ -118,7 +116,6 @@ int main(void)
             continue;
         }
 
-        // Gérer la fin de ligne (Enter)
         if (c == '\n' || c == '\r')
         {
             input[idx] = '\0';
@@ -129,11 +126,10 @@ int main(void)
             continue;
         }
 
-        // Stocker le caractère
         if (idx < sizeof(input) - 1)
         {
             input[idx++] = c;
-            uart_tx(c); // écho à l’écran
+            uart_tx(c);
         }
     }
 }

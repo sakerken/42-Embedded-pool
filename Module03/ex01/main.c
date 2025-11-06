@@ -3,7 +3,7 @@
 
 int main(void)
 {
-    DDRD |= (1 << PD3) | (1 << PD5) | (1 << PD6);
+    DDRD |= (1 << PD3) | (1 << PD5) | (1 << PD6); // met led B(PD3) R(PD5) G(PD6) en sortie 
     while (1)
     {
         PORTD |= (1 << PD5); // Red
