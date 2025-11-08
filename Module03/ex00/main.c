@@ -9,11 +9,11 @@ int main(void)
         PORTD |= (1 << PD5); // turn on Red
         _delay_ms(1000);
         PORTD &= ~(1 << PD5); // turn off Red
-        
+
         PORTD |= (1 << PD6); // turn on Green 
         _delay_ms(1000);
         PORTD &= ~(1 << PD6); // turn off green
-        
+
         PORTD |= (1 << PD3); // turn on Blue
         _delay_ms(1000);
         PORTD &= ~(1 << PD3); // turn off blue
