@@ -40,7 +40,6 @@ ISR(PCINT2_vect)
 
 int main(void)
 {
-    // --- Configuration des LEDs (sorties) ---
     DDRB |= (1 << PB0) | (1 << PB1) | (1 << PB2) | (1 << PB4);
     PORTB = 0; // éteint toutes les LEDs au démarrage
 
@@ -48,15 +47,15 @@ int main(void)
     DDRD &= ~((1 << PD2) | (1 << PD4)); // entrées
     PORTD |= (1 << PD2) | (1 << PD4);   // résistances pull-up activées
 
-    // --- Activation de INT0 (SW1 sur PD2) ---
-    EICRA |= (1 << ISC01) | (1 << ISC00); // front montant
-    EIMSK |= (1 << INT0);                 // active INT0
+    /* Interrupt bouton PD2 */
+    EICRA |= (1 << ISC01) | (1 << ISC00); // Page 80 Table 13-1
+    EIMSK |= (1 << INT0);  // Activer External Interrupt Page 81
 
-    // --- Activation de PCINT pour PD4 (SW2) ---
-    PCICR  |= (1 << PCIE2);   // active les interruptions sur PORTD
+    /* Interrupt bouton PD4 | Page 82 */
+    PCICR  |= (1 << PCIE2);   // PCIE2 → pins PCINT16 à PCINT23  
     PCMSK2 |= (1 << PCINT20); // active la broche PD4 (PCINT20)
 
-    sei(); // active les interruptions globales
+    sei(); // active les interruptions globales | Page 20
 
     while (1) {}
 }

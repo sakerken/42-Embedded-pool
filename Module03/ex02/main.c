@@ -17,7 +17,6 @@ void init_rgb()
     TCCR2B |= (1 << CS21); // clkT2S/8 (From prescaler) | Page 165 / table 18-9
 }
 
-
 void set_rgb(uint8_t r, uint8_t g, uint8_t b) // modify le duty cycle de chaque couleur 
 {
     OCR0B = r;

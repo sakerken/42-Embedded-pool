@@ -4,12 +4,11 @@
 
 volatile uint8_t pressed = 0;
 
-ISR(INT0_vect)
+ISR(INT0_vect) // Page 66 | Table 12-1 | Vector 4
 {
     _delay_ms(20);        // Debounce rapide
     pressed = 1;          // Marque un appui
 }
-
 
 int main(void)
 {
@@ -17,14 +16,13 @@ int main(void)
     DDRD &= ~(1 << PD2);  // Bouton entrée
     PORTD |= (1 << PD2);  // Pull-up activée
 
-    // Activer External Interrupt
+    // Activer External Interrupt | Page 81
     EIMSK |= (1 << INT0);
 
-    // Détection sur front montant
-    EICRA |= (1 << ISC01) | (1 << ISC00);
+    // Rising edge of INT1 generates an interrupt request. 
+    EICRA |= (1 << ISC01) | (1 << ISC00); // Page 80 Table 13-1
 
-
-    sei();   // Active interruptions globales
+    sei();   // Active interruptions globales | Page 20
 
     while (1)
     {
