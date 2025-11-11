@@ -2,13 +2,15 @@
 #include <util/delay.h>
 #include <avr/interrupt.h>
 
+#include "isr.h"
+
 volatile uint8_t up = 0;
 volatile uint8_t duty = 0;
 
 void timer1_init(void)
 {
     TCCR1B |= (1 << WGM12); // configure en PWM, permet de definir un duty cycle
-    TCCR1B |= (1 << CS11) | (1 << CS10); // configure le prescaluer sur /64
+    TCCR1B |= (1 << CS11) | (1 << CS10); // configure le prescaler sur /64
 
     TCCR1A |= (1 << WGM10); // configure en PWM, permet de definir un duty cycle
     TCCR1A |= (1 << COM1A1); //  Connecte la sortie OC1A au comparateur PWM duty cycle sur PB1
@@ -24,7 +26,7 @@ void timer0_init()
     TIMSK0 |= (1 << OCIE0A);
 }
 
-ISR(TIMER0_COMPA_vect)
+ISR_TC0_COMPARE_MATCH_A
 {
     if (up)
     {

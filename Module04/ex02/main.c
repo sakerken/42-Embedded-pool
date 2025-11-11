@@ -2,6 +2,8 @@
 #include <avr/interrupt.h>
 #include <util/delay.h>
 
+#include "isr.h"
+
 volatile uint8_t value = 0; // valeur affichée sur les LEDs
 
 // --- Fonction d'affichage binaire sur D1..D4 ---
@@ -15,9 +17,8 @@ void print_value(void)
     if (value & (1 << 3)) PORTB |= (1 << PB4); // bit 3 → LED D4
 }
 
-ISR(INT0_vect)
+ISR_EXTERNAL_0
 {
-    _delay_ms(30); // anti-rebond
     if (!(PIND & (1 << PD2))) // if bouton relache
     {
         if (value < 15)
@@ -27,9 +28,8 @@ ISR(INT0_vect)
 }
 
 // --- Interruption PCINT2 : bouton SW2 (PD4) → décrémente ---
-ISR(PCINT2_vect)
+ISR_PIN_CHANGE_2
 {
-    _delay_ms(30); // anti-rebond
     if (!(PIND & (1 << PD4))) // if bouton relache
     {
         if (value > 0)
