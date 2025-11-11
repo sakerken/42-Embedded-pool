@@ -2,6 +2,8 @@
 #include <util/delay.h>
 #include <avr/interrupt.h>
 
+#include "isr.h"
+
 volatile uint8_t up = 0;
 volatile uint8_t duty = 0;
 
@@ -28,7 +30,7 @@ void timer0_init()
     TIMSK0 |= (1 << OCIE0A); // Active l’interruption quand Timer0 atteint OCR0A | Page 118 / 15.9.6
 }
 
-ISR(TIMER0_COMPA_vect)
+ISR_TC0_COMPARE_MATCH_A
 {
     if (up)
     {

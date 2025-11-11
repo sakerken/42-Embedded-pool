@@ -2,11 +2,12 @@
 #include <util/delay.h>
 #include <avr/interrupt.h>
 
+#include "isr.h"
+
 volatile uint8_t pressed = 0;
 
-ISR(INT0_vect) // Page 66 | Table 12-1 | Vector 4
+ISR_EXTERNAL_0
 {
-    _delay_ms(20);        // Debounce rapide
     pressed = 1;          // Marque un appui
 }
 
