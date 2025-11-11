@@ -19,6 +19,7 @@ void print_value(void)
 
 ISR_EXTERNAL_0
 {
+    _delay_ms(20);
     if (!(PIND & (1 << PD2))) // if bouton relache
     {
         if (value < 15)
@@ -30,6 +31,7 @@ ISR_EXTERNAL_0
 // --- Interruption PCINT2 : bouton SW2 (PD4) → décrémente ---
 ISR_PIN_CHANGE_2
 {
+    _delay_ms(20);
     if (!(PIND & (1 << PD4))) // if bouton relache
     {
         if (value > 0)
@@ -48,7 +50,7 @@ int main(void)
     PORTD |= (1 << PD2) | (1 << PD4);   // résistances pull-up activées
 
     /* Interrupt bouton PD2 */
-    EICRA |= (1 << ISC01) | (1 << ISC00); // Page 80 Table 13-1
+    EICRA |= (1 << ISC01); // interrupt sur Front descendant | Page 80 Table 13-1
     EIMSK |= (1 << INT0);  // Activer External Interrupt Page 81
 
     /* Interrupt bouton PD4 | Page 82 */
