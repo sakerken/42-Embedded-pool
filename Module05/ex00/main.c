@@ -2,27 +2,7 @@
 #include <util/delay.h>
 #include <avr/interrupt.h>
 
-#define UART_BAUDRATE 115200UL
-#define BAUDRATE_PRES (F_CPU / (16UL * UART_BAUDRATE))
-
-void uart_init(void)
-{
-    // Configure le baud rate
-    UBRR0H = BAUDRATE_PRES >> 8; // partie haute du registre 
-    UBRR0L = BAUDRATE_PRES; // parie basse du registre
-
-    // Active la transmission (TX)
-    UCSR0B = (1 << TXEN0);
-
-    // Configure le format : 8 bits de données, 1 stop, pas de parité
-    UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
-}
-
-void uart_tx(char c) // transmet le char 
-{
-    while (!(UCSR0A & (1 << UDRE0))) ; /* Wait for empty transmit buffer */
-    UDR0 = c; /* Put data into buffer, sends the data */
-}
+#include "lib_avr.h"
 
 void adc_init(void)
 {
