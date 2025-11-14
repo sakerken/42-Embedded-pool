@@ -1,4 +1,5 @@
 #include <avr/io.h>
+#include "lib_avr.h"
 
 /*----------------------------------------------------------------------------------*/
 /*                                    UART                                          */
@@ -41,24 +42,41 @@ void uart_printstr(const char *str)
 
 void adc_init(void)
 {
-    PRR &= ~(1 << PRADC);  // Désactive la réduction de puissance sur l’ADC | Page 55
+    PRR &= ~(1 << PRADC);  // Désactive la réduction de puissance sur l’ADC | Page 248
+    
+    ADCSRA |= (1 << ADEN); // ADC Enable bit | Page 258
 
-	// ADCSRA |= (1 << ADEN) | (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0); // ADEN = active adc, ADSPn = prescaler 128
-    ADCSRA |= (1 << ADATE);  // Auto Trigger Enable bit | Page 248  
-	ADMUX |= (1 << ADLAR) | (1 << REFS0) | (0 << REFS1); // ADLAR = lis ADCH seulement , REFS0 = AVCC (5V), MUX = 0 canal ADC0
+    /*ADC frequency must be between 50kHz and 200kHz| Page 249*/
+    /*ADC Prescaler = 128 |  16mhz / 128 = 125kh | Page 259 -- Table 24-5 */
+    ADCSRA |= (1 << ADPS0) | (1 << ADPS1) | (1 << ADPS2);
+
+    /*24.5 Changing Channel or Reference Selection | Page 251*/
+    ADMUX |= (1 << REFS0); // AVCC with external capacitor at AREF pin | Page 257 - Table 24-3
+    
+    /*Left Adjust = 8 bits fort dans ADCH | Page 259*/
+    ADMUX |= (1 << ADLAR);
 }
 
 int adc_read(int channel)
 {
-    ADMUX = (ADMUX & 0xF0) | (channel & 0x0F); // selctionne canal ADC0
+    /*selects the analog connected to the ADC*/
+    /*Preserve the upper 4 bits of ADMUX*/
+    /*Replace only the lower 4 bits (MUX3:0) with the desired channel*/
+    /*Page 257-258   Table 24-4 */
+    ADMUX = (ADMUX & 0xF0) | (channel & 0x0F);
 
-    ADCSRA |= (1 << ADSC); // Démarre la conversion
+    /* ADC Start Conversion | Page 258*/
+    ADCSRA |= (1 << ADSC);
 
-    while (ADCSRA & (1 << ADSC)); // Attends que ADSC retombe à 0
+    /* ADSC will read as one as long as a conversion is in progress*/
+    /* When the conversion is complete, it returns to zero. */
+    while (ADCSRA & (1 << ADSC)); // Page 258
 
+    /*Left Adjust = 8 bits fort dans ADCH | Page 259*/
     return ADCH;
 }
 
 /*----------------------------------------------------------------------------------*/
 /*                                                                                  */
 /*----------------------------------------------------------------------------------*/
+

@@ -2,25 +2,12 @@
 #include <util/delay.h>
 #include <avr/interrupt.h>
 
-#define UART_BAUDRATE 115200UL
-#define BAUDRATE_PRES (F_CPU / (16UL * UART_BAUDRATE))
+#include "lib_avr.h"
+#include "isr.h"
 
-#define DEFAULT_OFFSET 335.2
-#define GAIN 1.06154
-
-void uart_init(void)
-{
-    UBRR0H = BAUDRATE_PRES >> 8;
-    UBRR0L = BAUDRATE_PRES;
-    UCSR0B = (1 << TXEN0);
-    UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
-}
-
-void uart_tx(char c)
-{
-    while (!(UCSR0A & (1 << UDRE0)));
-    UDR0 = c;
-}
+// https://www.netquote.it/nqmain/2011/04/arduino-nano-v3-internal-temperature-sensor/
+#define TOS 324.31 // Temperature Offset Stored,
+#define K 1.22 // pente
 
 void uart_print_int16(int16_t value)
 {
@@ -33,33 +20,14 @@ void uart_print_int16(int16_t value)
     while (i--) uart_tx(buf[i]);
 }
 
-void uart_printstr(const char *s) { while (*s) uart_tx(*s++); }
-
-void adc_init(void)
-{
-    PRR &= ~(1 << PRADC);
-    // Enable ADC + prescaler /128
-    ADCSRA = (1 << ADEN) | (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0);
-    // Internal 1.1V ref, Temperature sensor channel ADC8 (MUX[3:0]=1000)
-    ADMUX = (1 << REFS1) | (1 << REFS0) | (1 << MUX3);
-    ADMUX &= ~(1 << ADLAR);
-}
-
-uint16_t adc_read(void)
-{
-    ADCSRA |= (1 << ADSC);
-    while (ADCSRA & (1 << ADSC));
-    return ADC;
-}
-
 float adc_to_temperature(uint16_t adc_value)
 {
-    return (adc_value - DEFAULT_OFFSET) / GAIN;
+    return (adc_value - TOS) / K; // Page 257
 }
 
-ISR(TIMER1_COMPA_vect)
-{
-    uint16_t adc_val = adc_read();
+ISR_TC1_COMPARE_MATCH_A {
+
+    uint16_t adc_val = adc_read(8); // internal temperature ADC8 channel | Page 256
     float temp = adc_to_temperature(adc_val);
     int16_t temp_int = (int16_t)temp;
 
@@ -72,11 +40,18 @@ int main(void)
     uart_init();
     adc_init();
 
-    // Timer1 : mode CTC, prescaler 64
+    // Page 141 -- Table 16-4 | Mode = 4 
+    // Page 143 -- Table 16-5 | clkI/O/64 (From prescaler)
     TCCR1B = (1 << WGM12) | (1 << CS11) | (1 << CS10);
-    TIMSK1 = (1 << OCIE1A);
-    OCR1A = (F_CPU / (64 * 50)) - 1; // toutes les 20 ms
-    sei();
 
-    while (1) _delay_ms(20);
+    // OCIE1A: Timer/Counter1, Output Compare A Match Interrupt Enable | Page 145
+	TIMSK1 = (1 << OCIE1A);
+
+    // Output Compare Registers | Page 121
+    // Init limit high to have 5 changes in 1 second (0.20ms)
+	OCR1A = (F_CPU / (64 * 50)) - 1; // = 4999
+
+    sei(); // active les interruptions globales | Page 20
+
+    while (1) {}
 }

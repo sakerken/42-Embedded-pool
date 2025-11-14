@@ -27,6 +27,8 @@ BAUD        = 115200
 
 AVRDUDE_FLAGS = -c $(PROGRAMMER) -p $(MCU) -P $(PORT) -b $(BAUD) -U flash:w:$(NAME).hex
 
+SOURCES		= $(NAME).c lib_avr.c
+
 # **************************************************************************** #
 #                                   Rules                                      #
 # **************************************************************************** #
@@ -34,8 +36,8 @@ AVRDUDE_FLAGS = -c $(PROGRAMMER) -p $(MCU) -P $(PORT) -b $(BAUD) -U flash:w:$(NA
 all: hex flash
 
 hex: $(NAME).c
-	@echo "$(CYAN)🔧 Compiling $(NAME).c...$(NC)"
-	@$(CC) $(CFLAGS) -o $(NAME).bin $(NAME).c
+	@echo "$(CYAN)🔧 Compiling $(SOURCES)...$(NC)"
+	@$(CC) $(CFLAGS) -o $(NAME).bin $(SOURCES)
 	@echo "$(YELLOW)🔁 Converting binary to HEX...$(NC)"
 	@$(OBJCOPY) -O ihex -R .eeprom $(NAME).bin $(NAME).hex
 	@echo "$(GREEN)✅ HEX file generated: $(NAME).hex$(NC)"

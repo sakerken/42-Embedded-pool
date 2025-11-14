@@ -22,10 +22,12 @@ AVRDUDE     = avrdude       # Flashes the program to the board via serial port
 CFLAGS      = -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Os 
 
 PROGRAMMER  = arduino
-PORT        = /dev/cu.usbserial-120  # Adjust depending on your computer
+PORT        = /dev/ttyUSB0  # Adjust depending on your computer
 BAUD        = 115200
 
 AVRDUDE_FLAGS = -c $(PROGRAMMER) -p $(MCU) -P $(PORT) -b $(BAUD) -U flash:w:$(NAME).hex
+
+SOURCES		= $(NAME).c lib_avr.c
 
 # **************************************************************************** #
 #                                   Rules                                      #
@@ -34,8 +36,8 @@ AVRDUDE_FLAGS = -c $(PROGRAMMER) -p $(MCU) -P $(PORT) -b $(BAUD) -U flash:w:$(NA
 all: hex flash
 
 hex: $(NAME).c
-	@echo "$(CYAN)🔧 Compiling $(NAME).c...$(NC)"
-	@$(CC) $(CFLAGS) -o $(NAME).bin $(NAME).c
+	@echo "$(CYAN)🔧 Compiling $(SOURCES)...$(NC)"
+	@$(CC) $(CFLAGS) -o $(NAME).bin $(SOURCES)
 	@echo "$(YELLOW)🔁 Converting binary to HEX...$(NC)"
 	@$(OBJCOPY) -O ihex -R .eeprom $(NAME).bin $(NAME).hex
 	@echo "$(GREEN)✅ HEX file generated: $(NAME).hex$(NC)"
