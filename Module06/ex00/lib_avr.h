@@ -1,0 +1,37 @@
+#ifndef LIB_AVR
+#define LIB_AVR
+
+/*----------------------------------------------------------------------------------*/
+/*                                    UART                                          */
+/*----------------------------------------------------------------------------------*/
+
+#define UART_BAUDRATE 115200UL
+/*  cat /usr/lib/avr/include/util/setbaud.h  */
+#define UBRR_VALUE (((F_CPU) + 8UL * (UART_BAUDRATE)) / (16UL * (UART_BAUDRATE)) -1UL)
+
+void uart_init(void);
+char uart_rx(void);
+void uart_tx(char c);
+void uart_printstr(const char *str);
+
+/*----------------------------------------------------------------------------------*/
+/*                                     ADC                                          */
+/*----------------------------------------------------------------------------------*/
+
+void adc_init(void);
+int adc_read(int channel);
+
+/*----------------------------------------------------------------------------------*/
+/*                                  I2C ou TWI                                      */
+/*----------------------------------------------------------------------------------*/
+
+// https://www.nxp.com/docs/en/user-guide/UM10204.pdf
+
+/*Standard-mode | Page 43 - Table 10*/
+#define SCL_FREQ 100000
+#define SCL_PRES 1 // default
+
+
+
+
+#endif

@@ -51,7 +51,8 @@ void adc_init(void)
     ADCSRA |= (1 << ADPS0) | (1 << ADPS1) | (1 << ADPS2);
 
     /*24.5 Changing Channel or Reference Selection | Page 251*/
-    ADMUX |= (1 << REFS0) | (1 << REFS1); // AVCC with external capacitor at AREF pin | Page 257 - Table 24-3
+    /* Internal 1.1V Voltage Reference with external capacitor at AREF pin | Page 257 - Table 24-3 */
+    ADMUX |= (1 << REFS0) | (1 << REFS1); 
     
     /*Left Adjust = 8 bits fort dans ADCH | Page 259*/
     // ADMUX |= (1 << ADLAR);
@@ -72,7 +73,7 @@ int adc_read(int channel)
     /* When the conversion is complete, it returns to zero. */
     while (ADCSRA & (1 << ADSC)); // Page 258
 
-    /*Left Adjust = 8 bits fort dans ADCH | Page 259*/
+    /*10 bit mode*/
     return ADC;
 }
 
