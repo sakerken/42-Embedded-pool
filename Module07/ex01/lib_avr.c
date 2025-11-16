@@ -279,7 +279,7 @@ void	EEPROM_write(unsigned int uiAddress, unsigned char ucData)
 	EEDR = ucData;
 
     /* Write logical one to EEMPE */
-	EECR |= (1 << EEMPE);
+	EECR |= (1 << EEMPE); // p.32 | Master Write Enable
 
     /* Start eeprom write by setting EEPE */
 	EECR |= (1 << EEPE);

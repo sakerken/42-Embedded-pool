@@ -256,25 +256,24 @@ uint8_t	i2c_read_nack(void)
 unsigned char	EEPROM_read(unsigned int uiAddress)
 {
 	/* Wait for completion of previous write */
-	while (EECR & (1 << EEPE));
+	while (EECR & (1 << EEPE)); // p.31:2 | EECR = Control Register | EEPE = Write Enable bit
 
 	/* Set up address register */
-	EEAR = uiAddress;
+	EEAR = uiAddress;           // p.31 | Address Register
 
     /* Start eeprom read by writing EERE */
 	EECR |= (1 << EERE);
 
     /* Return data from Data Register */
-	return (EEDR);
+	return (EEDR);              // p.31 | Data Register
 }
-
 
 void	EEPROM_print(void)
 {
 	unsigned int	addr;
 
 	addr = 0;
-	while (addr < 1024)
+	while (addr < 1024) // p.31 | 1Kbytes EEPROM space .. EEPROM data bytes are addressed linearly between 0 and 1023
 	{
 		print_addr(addr);
 		for (int i = 0; i < 16; i += 2)
