@@ -366,13 +366,7 @@ int main(void)
 
             if (r == 1) uart_printstr("already exists\r\n");
             else if (r == -2) uart_printstr("no space left\r\n");
-            else
-            {
-                uart_printstr("0x");
-                uart_print_hex((r >> 8) & 0xFF);
-                uart_print_hex(r & 0xFF);
-                uart_printstr("\r\n");
-            }
+            else uart_printstr("done\r\n");
         }
 
         /* FORGET */
@@ -380,10 +374,8 @@ int main(void)
         {
             uart_read_quoted(key, 32);
             uart_printstr("\r\n");
-            if (forget_kv(key) == 0)
-                uart_printstr("done\r\n");
-            else
-                uart_printstr("not found\r\n");
+            if (forget_kv(key) == 0) uart_printstr("done\r\n");
+            else uart_printstr("not found\r\n");
         }
 
         /* PRINT */
