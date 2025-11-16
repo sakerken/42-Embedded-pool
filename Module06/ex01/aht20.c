@@ -12,15 +12,11 @@ void	AHT20_init(void)
 	_delay_ms(40); // Wait 40ms after power-on
 
     i2c_start();
-	i2c_write(AHT20_WRITE);
-	i2c_write(0x71);
-
-    i2c_start();
-	i2c_write(AHT20_READ); 
+	i2c_write(AHT20_READ);    // you can get a byte of status word by sending 0x71
 	status = i2c_read_nack();
 	i2c_stop();
 
-	if (!(status & 0x08))
+	if (!(status & 0x08))  // check if Bit [3] of the status word is 1
 	{
 		i2c_start();
 		i2c_write(AHT20_WRITE);

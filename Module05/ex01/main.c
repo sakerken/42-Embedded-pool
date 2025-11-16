@@ -7,7 +7,7 @@
 
 void uart_print_hex(uint8_t value)
 {
-    const char hex_chars[] = "0123456789ABCDEF";
+    const char hex_chars[] = "0123456789abcdef";
     
     uart_tx(hex_chars[(value >> 4) & 0x0F]);
     uart_tx(hex_chars[value & 0x0F]);

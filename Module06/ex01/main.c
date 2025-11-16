@@ -14,6 +14,7 @@ int main(void)
     {
         AHT20_tm();
         AHT20_read();
-        _delay_ms(1000);
+        /*Page 5 |  2.4 Temperature influence*/
+        _delay_ms(2000); // p. 5 : it is recommended to measure data every 2 seconds
     }
 }

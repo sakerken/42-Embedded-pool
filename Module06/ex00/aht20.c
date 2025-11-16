@@ -8,8 +8,7 @@
 /*Page 8 | 5.4 Sensor reading process*/
 void	AHT20_init(void)
 {
-	uint8_t	status;
-
     i2c_start();
 	i2c_write(AHT20_WRITE);
+	i2c_stop();
 }

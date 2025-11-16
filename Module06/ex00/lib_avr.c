@@ -46,7 +46,7 @@ void uart_print_nbr(uint32_t val)
 
 void uart_print_hex(uint8_t val)
 {
-    const char hex[] = "0123456789ABCDEF";
+    const char hex[] = "0123456789abcdef";
     uart_tx(hex[val >> 4]);
     uart_tx(hex[val & 0x0F]);
 }
@@ -112,11 +112,6 @@ void i2c_init(void) {
     /*The TWEN bit enables TWI operation and activates the TWI interface*/
     /*Page 240*/
     TWCR = 1 << TWEN;
-
-    /* Update status: keep the 5 status bits (bits 7..3) and clear the 3 prescaler bits (bits 2..0) */
-    /* The TWI Status Register (TWSR) contains a value indicating the current state of the TWI bus*/
-    status = TWSR & 0xF8;
-    print_status();
 }
 
 void i2c_start(void)

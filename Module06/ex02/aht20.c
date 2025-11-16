@@ -73,7 +73,8 @@ void AHT20_temp(t_aht20_data *d)
 	d->raw_temp |= ((uint32_t)d->temp1 << 8);
 	d->raw_temp |= ((uint32_t)d->temp2);
 	
-	d->temperature = ((float)d->raw_temp / 1048576.0f) * 200.0f - 50.0f;
+    /*Page 9 | 6.2 Temperature transformation*/
+	d->temperature = ((float)d->raw_temp / 1048576.0f) * 200.0f - 50.0f; // T(°C) = (T * 200) / 2^20 - 50
 }
 
 void AHT20_hum(t_aht20_data *d)
@@ -81,8 +82,9 @@ void AHT20_hum(t_aht20_data *d)
 	d->raw_hum  = ((uint32_t)d->hum1 << 12);
 	d->raw_hum |= ((uint32_t)d->hum2 << 4);
 	d->raw_hum |= ((uint32_t)d->hum3 >> 4);
-	
-	d->humidity = ((float)d->raw_hum / 1048576.0f) * 100.0f;
+
+	/*Page 9 | 6.1 Relative humidity transformation*/
+	d->humidity = ((float)d->raw_hum / 1048576.0f) * 100.0f; // RH[%] = (RH * 100) / 2^20
 }
 
 float round_1_decimal(float x)
@@ -121,12 +123,14 @@ void print_aht20(t_aht20_data *d)
     float h = round_1_decimal(d->humidity);
 
     uart_printstr("Temperature: ");
-    dtostrf(t, 0, 1, buf);
+    /*Page 2 | Sensor Performance | Relative Temperature*/
+    dtostrf(t, 0, 1, buf); // accuracy ±0.3℃
     uart_printstr(buf);
     uart_printstr("C, ");
 
     uart_printstr("Humidity: ");
-    dtostrf(h, 0, 1, buf);
+    /*Page 2 | Sensor Performance | Relative Humidity*/
+    dtostrf(h, 0, 0, buf); // accuracy ±2%
     uart_printstr(buf);
     uart_printstr("%\r\n");
 }
