@@ -4,270 +4,393 @@
 /*                      HEX UTILITIES                        */
 /* ========================================================= */
 
-uint8_t	hex_digit(char c)
+uint8_t hex_digit(char c)
 {
-	if (c >= '0' && c <= '9')
-		return (c - '0');
-	if (c >= 'A' && c <= 'F')
-		return (c - 'A' + 10);
-	if (c >= 'a' && c <= 'f')
-		return (c - 'a' + 10);
-	return (0);
+    if (c >= '0' && c <= '9')
+        return (c - '0');
+    if (c >= 'A' && c <= 'F')
+        return (c - 'A' + 10);
+    if (c >= 'a' && c <= 'f')
+        return (c - 'a' + 10);
+    return (0);
 }
 
-uint16_t	hex_to_u16(const char *s)
+uint16_t hex_to_u16(const char *s)
 {
-	return (hex_digit(s[0]) << 12) | (hex_digit(s[1]) << 8) | (hex_digit(s[2]) << 4) | hex_digit(s[3]);
+    return (hex_digit(s[0]) << 12)
+         | (hex_digit(s[1]) << 8)
+         | (hex_digit(s[2]) << 4)
+         | hex_digit(s[3]);
 }
 
-uint8_t	hex_to_u8(const char *s)
+uint8_t hex_to_u8(const char *s)
 {
-	return (hex_digit(s[0]) << 4) | hex_digit(s[1]);
+    return (hex_digit(s[0]) << 4) | hex_digit(s[1]);
 }
 
 /* ========================================================= */
 /*                        UART INPUT                         */
 /* ========================================================= */
 
-void uart_read_cmd(char *addr, char *val)
+void uart_readword(char *buf)
 {
-    char buffer[8];
-    int  idx;
-    char c;
-    char x;
-    uint16_t a;
+    char    c;
+    uint8_t i = 0;
 
-    /* ======================= ADRESSE ======================= */
+    buf[0] = 0;
 
-    int address_ok = 0;
-
-    while (!address_ok)
+    /* Skip blancs initiaux */
+    while (1)
     {
-        uart_printstr("Address [0000–03FF]: ");
-        idx = 0;
+        c = uart_rx();
+        if (c != ' ' && c != '\t' && c != '\r' && c != '\n')
+            break;
+    }
 
-        while (1)
+    while (1)
+    {
+        /* Fin de mot : espace ou fin de ligne */
+        if (c == ' ' || c == '\t')
         {
-            c = uart_rx();
+            uart_tx(c);
+            buf[i] = 0;
+            return;
+        }
+        if (c == '\r' || c == '\n')
+        {
+            uart_printstr("\r\n");
+            buf[i] = 0;
+            return;
+        }
 
-            /* ----- backspace ------ */
-            if (c == '\b' || c == 127)
+        /* Backspace */
+        if ((c == '\b' || c == 127) && i > 0)
+        {
+            i--;
+            uart_printstr("\b \b");
+        }
+        /* Caractère normal (imprimable) */
+        else if (c >= 32 && c <= 126)
+        {
+            if (i < 15)      // sécurité taille cmd[16]
             {
-                if (idx > 0)
-                {
-                    idx--;
-                    uart_printstr("\b \b");
-                }
-                continue;
-            }
-
-            /* ----- ENTER -> tentative validation ----- */
-            if (c == '\r' || c == '\n')
-            {
-                buffer[idx] = 0;
-                uart_printstr("\r\n");
-
-                if (idx != 4)
-                {
-                    uart_printstr("Invalid: must be 4 hex digits.\r\n");
-                    break; // on laisse la boucle externe recommencer
-                }
-
-                /* Vérification hex */
-                int valid = 1;
-                for (int i = 0; i < 4; i++)
-                {
-                    x = buffer[i];
-                    if (!((x >= '0' && x <= '9') ||
-                          (x >= 'A' && x <= 'F') ||
-                          (x >= 'a' && x <= 'f')))
-                    {
-                        valid = 0;
-                        break;
-                    }
-                }
-
-                if (!valid)
-                {
-                    uart_printstr("Invalid: only 0-9 A-F allowed.\r\n");
-                    break;
-                }
-
-                /* conversion */
-                a = hex_to_u16(buffer);
-                if (a > 0x03FF)
-                {
-                    uart_printstr("Invalid: out of range (0000–03FF).\r\n");
-                    break;
-                }
-
-                /* ADRESSE VALIDÉE */
-                for (int i = 0; i < 4; i++)
-                    addr[i] = buffer[i];
-                addr[4] = 0;
-
-                address_ok = 1;
-                break; // sortir lecture adresse
-            }
-
-            /* ----- Accept Hex ----- */
-            if (idx < 4 &&
-                ((c >= '0' && c <= '9') ||
-                 (c >= 'A' && c <= 'F') ||
-                 (c >= 'a' && c <= 'f')))
-            {
-                buffer[idx++] = c;
+                buf[i++] = c;
                 uart_tx(c);
             }
         }
+
+        buf[i] = 0;
+        c = uart_rx();
     }
+}
 
-    /* ======================= VALUE ======================= */
+void uart_read_quoted(char *buf, uint8_t max)
+{
+    char    c;
+    uint8_t i = 0;
 
-    int value_ok = 0;
+    buf[0] = 0;
 
-    while (!value_ok)
+    /* Attendre le premier " */
+    do {
+        c = uart_rx();
+        if (c == 32)
+            uart_tx(c);
+    } while (c != '"');
+    uart_tx('"');
+
+    while (1)
     {
-        uart_printstr("Value   [00–FF]: ");
-        idx = 0;
+        c = uart_rx();
 
-        while (1)
+        /* Fin de la chaîne : deuxième " */
+        if (c == '"')
         {
-            c = uart_rx();
+            buf[i] = 0;
+            uart_tx('"');
+            return;
+        }
 
-            /* ----- backspace ----- */
-            if (c == '\b' || c == 127)
+        /* Backspace */
+        if ((c == '\b' || c == 127))
+        {
+            if (i > 0)
             {
-                if (idx > 0)
-                {
-                    idx--;
-                    uart_printstr("\b \b");
-                }
-                continue;
+                i--;
+                uart_printstr("\b \b");
             }
+            continue;
+        }
 
-            /* ----- ENTER -> validation ----- */
-            if (c == '\r' || c == '\n')
+        /* (Optionnel) Si l'utilisateur fait ENTER avant le guillemet, on ferme quand même proprement */
+        if (c == '\r' || c == '\n')
+        {
+            buf[i] = 0;
+            return;
+        }
+
+        /* Caractère normal */
+        if (c >= 32 && c <= 126)
+        {
+            if (i < max - 1)
             {
-                buffer[idx] = 0;
-                uart_printstr("\r\n");
-
-                if (idx != 2)
-                {
-                    uart_printstr("Invalid: must be 2 hex digits.\r\n");
-                    break;
-                }
-
-                /* validation hex */
-                int valid = 1;
-                for (int i = 0; i < 2; i++)
-                {
-                    x = buffer[i];
-                    if (!((x >= '0' && x <= '9') ||
-                          (x >= 'A' && x <= 'F') ||
-                          (x >= 'a' && x <= 'f')))
-                    {
-                        valid = 0;
-                        break;
-                    }
-                }
-
-                if (!valid)
-                {
-                    uart_printstr("Invalid: only 0-9 A-F allowed.\r\n");
-                    break;
-                }
-
-                /* VALUE VALIDÉE */
-                val[0] = buffer[0];
-                val[1] = buffer[1];
-                val[2] = 0;
-
-                value_ok = 1;
-                break;
-            }
-
-            /* ----- Accept Hex ----- */
-            if (idx < 2 &&
-                ((c >= '0' && c <= '9') ||
-                 (c >= 'A' && c <= 'F') ||
-                 (c >= 'a' && c <= 'f')))
-            {
-                buffer[idx++] = c;
+                buf[i++] = c;
                 uart_tx(c);
             }
         }
     }
 }
-
 
 /* ========================================================= */
 /*                     EEPROM OPERATIONS                     */
 /* ========================================================= */
 
-void	EEPROM_write_if_needed(uint16_t addr, uint8_t value)
+void EEPROM_write_if_needed(uint16_t addr, uint8_t value)
 {
-	if (EEPROM_read(addr) != value)
-		EEPROM_write(addr, value);
+    if (EEPROM_read(addr) != value)
+        EEPROM_write(addr, value);
 }
 
-/* Print avec highlight en rouge */
-void EEPROM_print_highlight(uint16_t highlight)
+/* ========================================================= */
+/*                   HEXDUMP -C (ex02 PRINT)                 */
+/* ========================================================= */
+
+void EEPROM_hexdump(void)
 {
-    for (uint16_t base = 0; base < 1024; base += 16)
+    uint16_t addr = 0;
+
+    while (addr < 1024)
     {
-        print_addr(base);
+        /* Offset (7 hex digits + 2 spaces) */
+        uart_print_hex((addr >> 8) & 0xFF);
+        uart_print_hex(addr & 0xFF);
+        uart_printstr("  ");
 
-        for (uint8_t i = 0; i < 16; i += 2)
+        uint8_t line[16];
+        for (uint8_t i = 0; i < 16; i++)
+            line[i] = EEPROM_read(addr + i);
+
+        /* Hex dump : 8 octets + espace + 8 octets */
+        for (uint8_t i = 0; i < 16; i++)
         {
-            uint16_t a1 = base + i;
-            uint16_t a2 = base + i + 1;
-
-            uint8_t b1 = EEPROM_read(a1);
-            uint8_t b2 = EEPROM_read(a2);
-
-            /* --- octet 1 --- */
-            if (a1 == highlight)
-                uart_printstr("\033[31m"); // rouge
-            uart_print_hex(b1);
-            if (a1 == highlight)
-                uart_printstr("\033[0m");
-
-            /* --- octet 2 --- */
-            if (a2 == highlight)
-                uart_printstr("\033[31m");
-            uart_print_hex(b2);
-            if (a2 == highlight)
-                uart_printstr("\033[0m");
-
+            uart_print_hex(line[i]);
             uart_printstr(" ");
+
+            if (i == 7)     // espace supplémentaire au milieu
+                uart_printstr(" ");
         }
 
-        uart_printstr("\r\n");
+        /* ASCII zone */
+        uart_printstr("|");
+        for (uint8_t i = 0; i < 16; i++)
+        {
+            char c = line[i];
+            if (c >= 32 && c <= 126)
+                uart_tx(c);
+            else
+                uart_tx('.');
+        }
+        uart_printstr("|\r\n");
+
+        addr += 16;
     }
-    uart_printstr("\r\n");
 }
 
 
 /* ========================================================= */
-/*                          MAIN                              */
+/*                          UTILS                            */
 /* ========================================================= */
 
-int	main(void)
+uint8_t ft_strlen(const char *s)
 {
-	char		addr_str[5];
-	char		val_str[3];
-	uint16_t	addr;
-	uint8_t		value;
+    uint8_t i = 0;
+    while (s[i])
+        i++;
+    return i;
+}
 
-	uart_init();
-	while (1)
-	{
-		uart_read_cmd(addr_str, val_str);
-		addr = hex_to_u16(addr_str);
-		value = hex_to_u8(val_str);
-		EEPROM_write_if_needed(addr, value);
-		EEPROM_print_highlight(addr);
-	}
-	return (0);
+int ft_strcmp(const char *a, const char *b)
+{
+    uint8_t i = 0;
+
+    while (a[i] && b[i])
+    {
+        if (a[i] != b[i])
+            return (a[i] - b[i]);
+        i++;
+    }
+    return (a[i] - b[i]);
+}
+
+/* ========================================================= */
+/*                       KEY / VALUE DB                       */
+/* ========================================================= */
+
+int find_kv(const char *key, uint16_t *addr_out)
+{
+    uint16_t addr = 0;
+    uint8_t magic, klen, vlen;
+    char tmp[40];
+
+    while (addr < 1024)
+    {
+        magic = EEPROM_read(addr);
+        if (magic != 0x7F)
+            return -1; 
+
+        klen = EEPROM_read(addr + 1);
+        vlen = EEPROM_read(addr + 2);
+
+        for (uint8_t i = 0; i < klen; i++)
+            tmp[i] = EEPROM_read(addr + 3 + i);
+        tmp[klen] = 0;
+
+        if (ft_strcmp(tmp, key) == 0)
+        {
+            *addr_out = addr;
+            return 0;
+        }
+
+        addr += 3 + klen + vlen;
+    }
+
+    return -1;
+}
+
+int read_kv(const char *key, char *value_out)
+{
+    uint16_t addr;
+
+    if (find_kv(key, &addr) < 0)
+        return -1;
+
+    uint8_t klen = EEPROM_read(addr + 1);
+    uint8_t vlen = EEPROM_read(addr + 2);
+
+    for (uint8_t i = 0; i < vlen; i++)
+        value_out[i] = EEPROM_read(addr + 3 + klen + i);
+
+    value_out[vlen] = 0;
+    return 0;
+}
+
+int write_kv(const char *key, const char *value)
+{
+    uint16_t addr = 0;
+    uint16_t existing;
+
+    if (find_kv(key, &existing) == 0)
+        return 1; // already exists
+
+    uint8_t klen = ft_strlen(key);
+    uint8_t vlen = ft_strlen(value);
+    uint16_t need = 3 + klen + vlen;
+
+    while (addr < 1024)
+    {
+        if (EEPROM_read(addr) != 0x7F)
+            break;
+        uint8_t k = EEPROM_read(addr + 1);
+        uint8_t v = EEPROM_read(addr + 2);
+        addr += 3 + k + v;
+    }
+
+    if (addr + need >= 1024)
+        return -2;
+
+    EEPROM_write_if_needed(addr, 0x7F);
+    EEPROM_write_if_needed(addr + 1, klen);
+    EEPROM_write_if_needed(addr + 2, vlen);
+
+    for (uint8_t i = 0; i < klen; i++)
+        EEPROM_write_if_needed(addr + 3 + i, key[i]);
+
+    for (uint8_t i = 0; i < vlen; i++)
+        EEPROM_write_if_needed(addr + 3 + klen + i, value[i]);
+
+    return addr;
+}
+
+int forget_kv(const char *key)
+{
+    uint16_t addr;
+    if (find_kv(key, &addr) < 0)
+        return -1;
+
+    EEPROM_write_if_needed(addr, 0x00);
+    return 0;
+}
+
+/* ========================================================= */
+/*                           MAIN                             */
+/* ========================================================= */
+
+int main(void)
+{
+    uart_init();
+
+    char cmd[16];
+    char key[40];
+    char value[40];
+    char out[40];
+
+    while (1)
+    {
+        uart_printstr("> ");
+        uart_readword(cmd);
+
+        /* READ */
+        if (ft_strcmp(cmd, "READ") == 0)
+        {
+            uart_read_quoted(key, 32);
+            uart_printstr("\r\n");
+
+            if (read_kv(key, out) == 0)
+            {
+                uart_printstr("\"");
+                uart_printstr(out);
+                uart_printstr("\"\r\n");
+            }
+            else
+                uart_printstr("empty\r\n");
+        }
+
+        /* WRITE */
+        else if (ft_strcmp(cmd, "WRITE") == 0)
+        {
+            uart_read_quoted(key, 32);
+            uart_read_quoted(value, 32);
+            uart_printstr("\r\n");
+
+            int r = write_kv(key, value);
+
+            if (r == 1) uart_printstr("already exists\r\n");
+            else if (r == -2) uart_printstr("no space left\r\n");
+            else
+            {
+                uart_printstr("0x");
+                uart_print_hex((r >> 8) & 0xFF);
+                uart_print_hex(r & 0xFF);
+                uart_printstr("\r\n");
+            }
+        }
+
+        /* FORGET */
+        else if (ft_strcmp(cmd, "FORGET") == 0)
+        {
+            uart_read_quoted(key, 32);
+            uart_printstr("\r\n");
+            if (forget_kv(key) == 0)
+                uart_printstr("done\r\n");
+            else
+                uart_printstr("not found\r\n");
+        }
+
+        /* PRINT */
+        else if (ft_strcmp(cmd, "PRINT") == 0)
+        {
+            uart_printstr("\r\n");
+            EEPROM_hexdump();
+        }
+    }
 }
