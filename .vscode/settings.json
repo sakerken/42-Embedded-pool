@@ -4,6 +4,7 @@
     "files.associations": {
         "isr.h": "c",
         "aht20.h": "c",
-        "lib_avr.h": "c"
+        "lib_avr.h": "c",
+        "compare": "c"
     }
 }

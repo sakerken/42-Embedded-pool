@@ -29,15 +29,13 @@ uint8_t	hex_to_u8(const char *s)
 /*                        UART INPUT                         */
 /* ========================================================= */
 
-void uart_read_cmd(char *addr, char *val)
+char *uart_read_addr(char *addr)
 {
     char buffer[8];
     int  idx;
     char c;
     char x;
     uint16_t a;
-
-    /* ======================= ADRESSE ======================= */
 
     int address_ok = 0;
 
@@ -105,9 +103,7 @@ void uart_read_cmd(char *addr, char *val)
                 for (int i = 0; i < 4; i++)
                     addr[i] = buffer[i];
                 addr[4] = 0;
-
-                address_ok = 1;
-                break; // sortir lecture adresse
+                return (addr); // sortir lecture adresse
             }
 
             /* ----- Accept Hex ----- */
@@ -121,9 +117,14 @@ void uart_read_cmd(char *addr, char *val)
             }
         }
     }
+}
 
-    /* ======================= VALUE ======================= */
-
+char *uart_read_val(char *val)
+{
+    char buffer[8];
+    int  idx;
+    char c;
+    char x;
     int value_ok = 0;
 
     while (!value_ok)
@@ -183,8 +184,7 @@ void uart_read_cmd(char *addr, char *val)
                 val[1] = buffer[1];
                 val[2] = 0;
 
-                value_ok = 1;
-                break;
+                return (val);
             }
 
             /* ----- Accept Hex ----- */
@@ -205,11 +205,16 @@ void uart_read_cmd(char *addr, char *val)
 /*                     EEPROM OPERATIONS                     */
 /* ========================================================= */
 
-void	EEPROM_write_if_needed(uint16_t addr, uint8_t value)
+int16_t EEPROM_write_if_needed(uint16_t addr, uint8_t value)
 {
-	if (EEPROM_read(addr) != value)
-		EEPROM_write(addr, value);
+    if (EEPROM_read(addr) != value)
+    {
+        EEPROM_write(addr, value);
+        return addr;       // highlight cette adresse
+    }
+    return -1;             // rien écrit → pas de highlight
 }
+
 
 /* Print avec highlight en rouge */
 void EEPROM_print_highlight(uint16_t highlight)
@@ -259,15 +264,16 @@ int	main(void)
 	char		val_str[3];
 	uint16_t	addr;
 	uint8_t		value;
+    int16_t     changed;
+
 
 	uart_init();
 	while (1)
 	{
-		uart_read_cmd(addr_str, val_str);
-		addr = hex_to_u16(addr_str);
-		value = hex_to_u8(val_str);
-		EEPROM_write_if_needed(addr, value);
-		EEPROM_print_highlight(addr);
+		addr = hex_to_u16(uart_read_addr(addr_str));
+		value = hex_to_u8(uart_read_val(val_str));
+		changed = EEPROM_write_if_needed(addr, value);
+        EEPROM_print_highlight(changed);
 	}
 	return (0);
 }
