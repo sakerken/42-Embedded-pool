@@ -175,7 +175,6 @@ void EEPROM_hexdump(void)
         {
             uart_print_hex(line[i]);
             uart_printstr(" ");
-
             if (i == 7)     // espace supplémentaire au milieu
                 uart_printstr(" ");
         }
@@ -236,7 +235,10 @@ int find_kv(const char *key, uint16_t *addr_out)
     {
         magic = EEPROM_read(addr);
         if (magic != 0x7F)
-            return -1; 
+        {
+            addr++;
+            continue;
+        }
 
         klen = EEPROM_read(addr + 1);
         vlen = EEPROM_read(addr + 2);
@@ -344,6 +346,7 @@ int main(void)
         {
             uart_read_quoted(key, 32);
             uart_printstr("\r\n");
+            if (key[0] == 0) continue;
 
             if (read_kv(key, out) == 0)
             {
@@ -359,8 +362,10 @@ int main(void)
         else if (ft_strcmp(cmd, "WRITE") == 0)
         {
             uart_read_quoted(key, 32);
+            if (key[0] == 0) { uart_printstr("\r\n"); continue; }
             uart_read_quoted(value, 32);
             uart_printstr("\r\n");
+            if (value[0] == 0) continue;
 
             int r = write_kv(key, value);
 
@@ -374,6 +379,7 @@ int main(void)
         {
             uart_read_quoted(key, 32);
             uart_printstr("\r\n");
+            if (key[0] == 0) continue;
             if (forget_kv(key) == 0) uart_printstr("done\r\n");
             else uart_printstr("not found\r\n");
         }
