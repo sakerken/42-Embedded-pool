@@ -27,7 +27,7 @@ BAUD        = 115200
 
 AVRDUDE_FLAGS = -c $(PROGRAMMER) -p $(MCU) -P $(PORT) -b $(BAUD) -U flash:w:$(NAME).hex
 
-SOURCES		= $(NAME).c lib_avr.c
+SOURCES		= $(NAME).c lib_avr.c aht20.c
 
 # **************************************************************************** #
 #                                   Rules                                      #

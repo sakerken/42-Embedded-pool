@@ -1,5 +1,6 @@
-#include <avr/io.h>
 #include "lib_avr.h"
+
+volatile uint8_t     status = 0;
 
 /*----------------------------------------------------------------------------------*/
 /*                                    UART                                          */
@@ -34,6 +35,20 @@ void uart_printstr(const char *str)
 {
     while (*str)
         uart_tx(*str++);
+}
+
+void uart_print_nbr(uint32_t val)
+{
+    if (val >= 10)
+        uart_print_nbr(val / 10);
+    uart_tx('0' + (val % 10));
+}
+
+void uart_print_hex(uint8_t val)
+{
+    const char hex[] = "0123456789ABCDEF";
+    uart_tx(hex[val >> 4]);
+    uart_tx(hex[val & 0x0F]);
 }
 
 /*----------------------------------------------------------------------------------*/
@@ -80,6 +95,13 @@ int adc_read(int channel)
 /*                                  I2C ou TWI                                      */
 /*----------------------------------------------------------------------------------*/
 
+void print_status(void)
+{
+    uart_printstr("Status : 0x");
+    uart_print_hex(status);
+    uart_printstr("\r\n");
+}
+
 void i2c_init(void) {
 
     /*The SCL period is controlled by settings in the TWI Bit Rate Register (TWBR)*/
@@ -90,14 +112,62 @@ void i2c_init(void) {
     /*The TWEN bit enables TWI operation and activates the TWI interface*/
     /*Page 240*/
     TWCR = 1 << TWEN;
+
+    /* Update status: keep the 5 status bits (bits 7..3) and clear the 3 prescaler bits (bits 2..0) */
+    /* The TWI Status Register (TWSR) contains a value indicating the current state of the TWI bus*/
+    status = TWSR & 0xF8;
+    print_status();
 }
 
 void i2c_start(void)
 {
+    /*The TWCR is used to control the operation of the TWI*/
+    /*The TWINT Flag must be cleared by writing a logic one to it | Page 239*/
+    /*the TWSTA bit to one make the MCU master | Page 240*/
+    /*The TWEN bit enables TWI operation and activates the TWI interface | Page 240*/
+    TWCR = (1 << TWINT) | (1 << TWSTA) | (1 << TWEN);
+
+    /*TWINT(0) == the TWI has finished its current job and expects application software response*/
+    /*Page 239*/
+    while (!(TWCR & (1 << TWINT)));
+
+    /* Update status: keep the 5 status bits (bits 7..3) and clear the 3 prescaler bits (bits 2..0) */
+    /* The TWI Status Register (TWSR) contains a value indicating the current state of the TWI bus*/
+    status = TWSR & 0xF8;
+    print_status();
 
 }
 
 void i2c_stop(void)
 {
+    /*The TWINT Flag must be cleared by writing a logic one to it | Page 239*/
+    /*The TWSTO bit to one in Master mode will generate a STOP condition | Page 240*/
+    /*The TWEN bit enables TWI operation and activates the TWI interface | Page 240*/
+    TWCR = (1 << TWINT) | (1 << TWSTO) | (1 << TWEN);
 
+    /* Update status: keep the 5 status bits (bits 7..3) and clear the 3 prescaler bits (bits 2..0) */
+    /* The TWI Status Register (TWSR) contains a value indicating the current state of the TWI bus*/
+    status = TWSR & 0xF8;
+    print_status();
 }
+
+void i2c_write(uint8_t data)
+{
+    /* In Transmit mode, TWDR unit contains the Data and Address Shift Register | Page 222 */
+    /* In Transmit mode, TWDR contains the next byte to be transmitted | Page 241*/
+    TWDR = data;
+
+    /*The TWINT Flag must be cleared by writing a logic one to it | Page 239*/
+    /*The TWEN bit enables TWI operation and activates the TWI interface | Page 240*/
+    TWCR = (1<<TWINT) | (1<<TWEN);
+
+    /*TWINT(0) == the TWI has finished its current job and expects application software response*/
+    /*Page 239*/
+    while (!(TWCR & (1<<TWINT)));
+
+    /* Update status: keep the 5 status bits (bits 7..3) and clear the 3 prescaler bits (bits 2..0) */
+    /* The TWI Status Register (TWSR) contains a value indicating the current state of the TWI bus*/
+    status = TWSR & 0xF8;
+    print_status();
+}
+

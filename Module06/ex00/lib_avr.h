@@ -1,6 +1,8 @@
 #ifndef LIB_AVR
 #define LIB_AVR
 
+#include <avr/io.h>
+
 /*----------------------------------------------------------------------------------*/
 /*                                    UART                                          */
 /*----------------------------------------------------------------------------------*/
@@ -13,6 +15,8 @@ void uart_init(void);
 char uart_rx(void);
 void uart_tx(char c);
 void uart_printstr(const char *str);
+void uart_print_hex(uint8_t val);
+void uart_print_nbr(uint32_t val);
 
 /*----------------------------------------------------------------------------------*/
 /*                                     ADC                                          */
@@ -31,7 +35,10 @@ int adc_read(int channel);
 #define SCL_FREQ 100000
 #define SCL_PRES 1 // default
 
-
-
+void print_status(void);
+void i2c_init(void);
+void i2c_start(void);
+void i2c_stop(void);
+void i2c_write(uint8_t data);
 
 #endif

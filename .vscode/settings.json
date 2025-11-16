@@ -2,6 +2,8 @@
     "C_Cpp.errorSquiggles": "disabled",
     "C_Cpp.dimInactiveRegions": false,
     "files.associations": {
-        "isr.h": "c"
+        "isr.h": "c",
+        "aht20.h": "c",
+        "lib_avr.h": "c"
     }
 }
