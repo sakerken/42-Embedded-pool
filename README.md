@@ -1,8 +1,8 @@
-# 42 Embedded pool
+# Bare-metal C on AVR
 
-Bare-metal C on an AVR ATmega328P running at 16 MHz: 45 exercises written at register level, with the datasheet as the reference. No Arduino core and no HAL: every peripheral is configured through its registers.
+45 exercises on an ATmega328P at 16 MHz, written at register level straight from the datasheet. No Arduino core, no HAL: every peripheral is configured through its registers.
 
-Written during the embedded systems pool of 42 Paris.
+Written during the embedded systems bootcamp of 42 Paris (Piscine Embedded).
 
 ## Modules
 
@@ -41,7 +41,7 @@ make clean
 
 The Makefiles target an `atmega328p` with `F_CPU=16000000UL`, and flash through `/dev/ttyUSB0` at 115200 baud with the `arduino` programmer. Change `PORT` in the Makefile if the board shows up on another device.
 
-## What the pool covers
+## What it covers
 
 - Reading a datasheet: the comments point to the page and table each register setting comes from.
 - GPIO, timers in CTC and PWM modes, external and pin-change interrupts.
